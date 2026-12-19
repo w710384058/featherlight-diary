@@ -12,7 +12,7 @@ test("Legacy plain text remains readable and opens as editable paragraphs",()=>{
  assert.equal(plainBody(encodeRichBody(toEditorDocument(body))),body);
 });
 test("Selected range keeps font size, color, bold, italic, underline and strike through serialization",()=>{
- const editor=new Editor({element:null,extensions:[StarterKit.configure({heading:false,blockquote:false,code:false,codeBlock:false,horizontalRule:false,link:false}),TextStyle,FontSize,Color,BackgroundColor],content:toEditorDocument("溫柔的文字")});
+ const editor=new Editor({element:null,extensions:[StarterKit.configure({heading:false,code:false,codeBlock:false,horizontalRule:false,link:false}),TextStyle,FontSize,Color,BackgroundColor],content:toEditorDocument("溫柔的文字")});
  try{
   editor.commands.setTextSelection({from:1,to:3});
   assert.equal(editor.commands.setFontSize("28px"),true);
@@ -49,4 +49,25 @@ test("Formatted document accepts only supported structural nodes and safe format
  assert.deepEqual(doc.content[0].content[1].marks,[{type:"textStyle",attrs:{fontSize:"24px",color:"#96566d"}}]);
  assert.match(plainBody(body),/<script>/);
  assert.equal(decodeRichBody(RICH_PREFIX+"bad json"),null);
+});
+
+
+test("A selected paragraph becomes a quotation and survives serialization and removal",()=>{
+ const editor=new Editor({element:null,extensions:[StarterKit.configure({heading:false,code:false,codeBlock:false,horizontalRule:false,link:false}),TextStyle,FontSize,Color,BackgroundColor],content:toEditorDocument("前文\n引言文字\n後文")});
+ try {
+  editor.commands.setTextSelection({from:5,to:9});
+  assert.equal(editor.commands.toggleBold(),true);
+  assert.equal(editor.commands.toggleBlockquote(),true);
+  const stored=encodeRichBody(editor.getJSON());
+  const doc=decodeRichBody(stored);
+  assert.deepEqual(doc.content.map(n=>n.type),["paragraph","blockquote","paragraph"]);
+  assert.equal(doc.content[1].content[0].content[0].text,"引言文字");
+  assert.deepEqual(doc.content[1].content[0].content[0].marks,[{type:"bold"}]);
+  assert.equal(plainBody(stored),"前文\n引言文字\n後文");
+  editor.commands.setContent(doc);
+  assert.deepEqual(decodeRichBody(encodeRichBody(editor.getJSON())),doc);
+  editor.commands.setTextSelection(6);
+  assert.equal(editor.commands.toggleBlockquote(),true);
+  assert.deepEqual(decodeRichBody(encodeRichBody(editor.getJSON())).content.map(n=>n.type),["paragraph","paragraph","paragraph"]);
+ }finally{editor.destroy()}
 });

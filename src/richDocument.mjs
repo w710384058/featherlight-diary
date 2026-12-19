@@ -41,6 +41,10 @@ function block(node,depth=0) {
   const content=children.map(inline).filter(Boolean);
   return {type:"paragraph",...(content.length?{content}:{})};
  }
+ if (node.type==="blockquote") {
+  const content=children.map(n=>block(n,depth+1)).filter(Boolean);
+  return {type:"blockquote",content:content.length?content:[emptyParagraph()]};
+ }
  if (node.type==="bulletList" || node.type==="orderedList") {
   const content=children.filter(n=>n?.type==="listItem").map(n=>{
    const blocks=(Array.isArray(n.content)?n.content:[]).map(c=>block(c,depth+1)).filter(Boolean);
@@ -84,3 +88,4 @@ export function plainBody(body) {
  const doc=decodeRichBody(body);
  return doc?nodeText(doc):String(body??"");
 }
+

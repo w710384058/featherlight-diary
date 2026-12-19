@@ -23,6 +23,7 @@ function renderNode(node:JSONContent,key:number):ReactNode {
   }
   case "hardBreak":return <br key={key}/>;
   case "paragraph":return <p key={key}>{content?.length?content:<br/>}</p>;
+  case "blockquote":return <blockquote key={key}>{content}</blockquote>;
   case "bulletList":return <ul key={key}>{content}</ul>;
   case "orderedList":return <ol key={key} start={node.attrs?.start??1}>{content}</ol>;
   case "listItem":return <li key={key}>{content}</li>;
@@ -33,3 +34,4 @@ export function ArticleBody({body}:{body:string}){
  const doc=decodeRichBody(body);
  return <div className={doc?"post-body rich-content":"post-body"}>{doc?doc.content?.map((n,i)=>renderNode(n,i)):body.split(/\n+/).filter(Boolean).map((s,i)=><p key={i}>{s}</p>)}</div>
 }
+
