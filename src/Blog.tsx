@@ -1,17 +1,17 @@
 import {useEffect,useState,type FormEvent} from "react";
-import { Feather, BookOpen, Heart, Sun, Sparkles, PenLine, Search, Menu, X, Flower2, Coffee, ChevronLeft, ImagePlus, Trash2, Pencil, Bookmark, Mail, Quote, LockKeyhole, LogOut, Check } from "lucide-react";
+import { Feather, BookOpen, Heart, PenLine, Search, Menu, X, Flower2, Coffee, ChevronLeft, ImagePlus, Trash2, Pencil, Bookmark, Mail, Quote, LockKeyhole, LogOut, Check } from "lucide-react";
 
 type Post={id:string;title:string;category:string;excerpt:string;body:string;cover:string;tags:string;date:string;status:string;likes:number};
 type Note={id:string;name:string;body:string;date:string;status:"pending"|"approved"};
-const categories=["閱讀筆記","心靈成長","人生感悟","生活拾光","溫柔語錄"];
-const catInfo=[{icon:BookOpen,desc:"在書頁之間，遇見不同的世界。"},{icon:Heart,desc:"慢慢成為自己喜歡的模樣。"},{icon:Sparkles,desc:"在生命裡尋找意義與光。"},{icon:Sun,desc:"收藏日常裡的小小幸福。"},{icon:Quote,desc:"留住那些照亮心房的句子。"}];
+const categories=["閱讀筆記","心靈成長","溫柔語錄"];
+const catInfo=[{icon:BookOpen,desc:"在書頁之間，遇見不同的世界。"},{icon:Heart,desc:"慢慢成為自己喜歡的模樣。"},{icon:Quote,desc:"留住那些照亮心房的句子。"}];
 const samples:Post[]=[
 {id:"demo-1",title:"《被討厭的勇氣》：練習為自己而活",category:"閱讀筆記",excerpt:"人生並不需要所有人的認同。真正的自由，也許是學會將自己的選擇還給自己。",body:"這是一篇閱讀筆記範例。\n\n有時候，我們太習慣從別人的眼光認識自己，忘了真正重要的是我們想怎麼生活。閱讀讓人有機會暫停，重新思考自己與世界的關係。\n\n願每一次閱讀，都成為重新認識自己的旅程。",cover:"/assets/reading.webp",tags:"閱讀,自我探索",date:"2026-12-18",status:"published",likes:0},
 {id:"demo-2",title:"慢慢來，也是一種前進",category:"心靈成長",excerpt:"不是每一個日子都需要努力盛開。有些時候，能夠溫柔地照顧自己就已經足夠。",body:"這是一篇心靈成長範例。\n\n人生不必一直追趕。偶爾停下來，聽聽心裡的聲音，為自己的努力留一點空間。\n\n你不需要成為誰的理想模樣，只要在自己的步伐裡，慢慢向光走去。",cover:"/assets/flowers.webp",tags:"自我照顧,成長",date:"2026-12-15",status:"published",likes:0},
-{id:"demo-3",title:"把平凡的日子，過成溫柔的詩",category:"生活拾光",excerpt:"一杯熱茶、一束午後陽光、一段安靜的時光。幸福有時就藏在這些不起眼的小事裡。",body:"這是一篇生活拾光範例。\n\n為自己留一段安靜的時間，把今天值得感謝的事寫下來。那些很小的片刻，也值得被記得。",cover:"/assets/light.webp",tags:"生活,感恩",date:"2026-12-12",status:"published",likes:0}];
+{id:"demo-3",title:"給自己一句溫柔的話",category:"溫柔語錄",excerpt:"「不必急著成為更好的人，今天的你，也值得被溫柔以待。」",body:"「不必急著成為更好的人，今天的你，也值得被溫柔以待。」\n\n願這句話，在需要休息的時候，為你留下一點安靜與力量。",cover:"/assets/light.webp",tags:"語錄,溫柔",date:"2026-12-12",status:"published",likes:0}];
 const blank=():Post=>({id:"",title:"",category:categories[0],excerpt:"",body:"",cover:"",tags:"",date:new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Taipei"}),status:"draft",likes:0});
 const isDemo=(p:Post)=>p.id.startsWith("demo-");
-const fallback=(c:string)=>["/assets/reading.webp","/assets/flowers.webp","/assets/light.webp","/assets/light.webp","/assets/flowers.webp"][Math.max(0,categories.indexOf(c))];
+const fallback=(c:string)=>["/assets/reading.webp","/assets/flowers.webp","/assets/light.webp"][Math.max(0,categories.indexOf(c))];
 export default function Blog(){
  const [posts,setPosts]=useState<Post[]>([]),[notes,setNotes]=useState<Note[]>([]),[view,setView]=useState("home"),[filter,setFilter]=useState("全部文章"),[search,setSearch]=useState(""),[selected,setSelected]=useState<Post|null>(null),[editing,setEditing]=useState<Post|null>(null),[mobile,setMobile]=useState(false),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false),[name,setName]=useState(""),[message,setMessage]=useState(""),[loaded,setLoaded]=useState(false),[localLikes,setLocalLikes]=useState<string[]>([]);
  const published=posts.filter(p=>p.status==="published"); const visible=published.length?published:samples;

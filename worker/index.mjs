@@ -1,7 +1,7 @@
 const enc = new TextEncoder();
 const COOKIE = "__Host-feather_session";
 const SESSION_SECONDS = 60 * 60 * 8;
-const categories = new Set(["閱讀筆記","心靈成長","人生感悟","生活拾光","溫柔語錄"]);
+const categories = new Set(["閱讀筆記","心靈成長","溫柔語錄"]);
 const headers = {
   "Cache-Control":"no-store",
   "X-Content-Type-Options":"nosniff",
@@ -66,7 +66,9 @@ async function api(req,env,url){
  if(req.method==="GET"){
   const posts=await env.DB.prepare(admin?"SELECT * FROM posts ORDER BY date DESC,id DESC":"SELECT * FROM posts WHERE status='published' ORDER BY date DESC,id DESC").all();
   const notes=await env.DB.prepare(admin?"SELECT * FROM notes ORDER BY date DESC,id DESC":"SELECT * FROM notes WHERE status='approved' ORDER BY date DESC,id DESC").all();
-  return json({posts:posts.results,notes:notes.results,authenticated:admin,configured:configured(env)});
+  // Keep legacy articles accessible without changing stored data.
+  const normalizedPosts=posts.results.map(p=>p.category==="人生感悟"||p.category==="生活拾光"?{...p,category:"心靈成長"}:p);
+  return json({posts:normalizedPosts,notes:notes.results,authenticated:admin,configured:configured(env)});
  }
  if(req.method!=="POST")return json({error:"不支援的方法"},405);
  const raw=await req.text();if(raw.length>1000000)return json({error:"資料太大"},413);
