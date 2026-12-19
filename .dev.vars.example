@@ -1,0 +1,3 @@
+# Copy to .dev.vars for local testing only. Set your own strong random password.
+# Never commit .dev.vars or a real password.
+ADMIN_PASSWORD=REPLACE_WITH_A_STRONG_UNIQUE_PASSWORD
