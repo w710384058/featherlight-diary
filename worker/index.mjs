@@ -123,12 +123,21 @@ async function api(req,env,url){
  if(["save","delete","approveNote","deleteNote"].includes(action)&&!admin)return notAuth();
  if(action==="save"){
   const p=data.post;
-  if(!p||typeof p.title!=="string"||!p.title.trim()||p.title.length>150||typeof p.body!=="string"||!p.body.trim()||p.body.length>100000||!categories.has(p.category))return json({error:"請確認文章標題、內文及分類"},400);
+  if(!p||!categories.has(p.category))return json({error:"請確認文章分類"},400);
+  const quote=p.category==="溫柔語錄";
+  const excerpt=clean(p.excerpt,500);
+  if(quote&&!excerpt)return json({error:"請在文章摘要填寫語錄"},400);
+  if((p.title!==undefined&&typeof p.title!=="string")||(typeof p.title==="string"&&p.title.length>150)||(!quote&&!p.title?.trim()))return json({error:"請確認文章標題"},400);
+  if((p.body!==undefined&&(typeof p.body!=="string"||p.body.length>100000))||(!quote&&!p.body?.trim()))return json({error:"請確認文章內文"},400);
+  const quoteTitle=Array.from(excerpt.split(/\r?\n/)[0]);
+  const title=p.title?.trim()||(quoteTitle.slice(0,30).join("")+(quoteTitle.length>30?"…":""));
+  // Omitted quote body means no new body; preserve older content on edits.
+  const body=p.body??(p.id&&quote?null:"");
   const cover=typeof p.cover==="string"?p.cover:"";
   if(cover.length>700000||(cover&&!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(cover)))return json({error:"封面格式或大小無效"},400);
   const date=/^\d{4}-\d{2}-\d{2}$/.test(p.date||"")?p.date:today();
-  const values=[p.title.trim(),p.category,clean(p.excerpt,500),p.body,cover,clean(p.tags,300),date,p.status==="published"?"published":"draft"];
-  if(p.id){const r=await env.DB.prepare("UPDATE posts SET title=?,category=?,excerpt=?,body=?,cover=?,tags=?,date=?,status=? WHERE id=?").bind(...values,String(p.id)).run();if(!r.meta.changes)return json({error:"文章不存在"},404)}
+  const values=[title,p.category,excerpt,body,cover,clean(p.tags,300),date,p.status==="published"?"published":"draft"];
+  if(p.id){const r=await env.DB.prepare("UPDATE posts SET title=?,category=?,excerpt=?,body=COALESCE(?,body),cover=?,tags=?,date=?,status=? WHERE id=?").bind(...values,String(p.id)).run();if(!r.meta.changes)return json({error:"文章不存在"},404)}
   else await env.DB.prepare("INSERT INTO posts(title,category,excerpt,body,cover,tags,date,status,id) VALUES(?,?,?,?,?,?,?,?,?)").bind(...values,crypto.randomUUID()).run();
  }else if(action==="delete"){
   await env.DB.batch([env.DB.prepare("DELETE FROM likes WHERE post_id=?").bind(String(data.id)),env.DB.prepare("DELETE FROM posts WHERE id=?").bind(String(data.id))]);
@@ -163,3 +172,4 @@ export default {
   }catch(e){console.error("Request failed",e?.name);return json({error:"暫時無法處理請求，請稍後再試。"},503)}
  }
 };
+

@@ -20,3 +20,6 @@
 /* Match the article summary style in editable and published quotations. */
 .rich-content blockquote{border-left:3px solid #cc95a9;padding:12px 20px;color:#987080;font-family:var(--serif);font-size:19px;background:#fff3f5;margin:16px 0 23px;overflow-wrap:anywhere}.rich-content blockquote>p:last-child{margin-bottom:0}.rich-content blockquote:last-child{margin-bottom:0}
 @media(max-width:520px){.rich-content blockquote{padding:12px 14px}}
+
+/* Quotations retain line breaks in the excerpt-only article. */
+.quote-excerpt{white-space:pre-wrap;overflow-wrap:anywhere}

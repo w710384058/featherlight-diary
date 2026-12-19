@@ -55,6 +55,23 @@ test("Public access, password-protected admin, draft isolation, publication, mod
   assert.equal((await post("/api/journal",{action:"approveNote",id:note.id})).status,401);
   assert.equal((await post("/api/journal",{action:"approveNote",id:note.id},session)).status,200);
   assert.equal((await (await get("/api/journal")).json()).notes.length,1);
+  // Quote-only posts can be saved without an article body or title.
+  const quote={category:"溫柔語錄",excerpt:"請溫柔對待自己。\n今天也值得被愛。",status:"draft"};
+  assert.equal((await post("/api/journal",{action:"save",post:quote},session)).status,200);
+  let savedQuote=(await (await get("/api/journal",session)).json()).posts.find(p=>p.category==="溫柔語錄");
+  assert.equal(savedQuote.body,"");
+  assert.equal(savedQuote.excerpt,quote.excerpt);
+  assert.equal(savedQuote.title,"請溫柔對待自己。");
+  assert.equal((await (await get("/api/journal")).json()).posts.some(p=>p.id===savedQuote.id),false);
+  assert.equal((await post("/api/journal",{action:"save",post:{...quote,id:savedQuote.id,status:"published"}},session)).status,200);
+  assert.equal((await (await get("/api/journal")).json()).posts.find(p=>p.id===savedQuote.id).excerpt,quote.excerpt);
+  assert.equal((await post("/api/journal",{action:"save",post:{...quote,excerpt:"  "}},session)).status,400);
+  assert.equal((await post("/api/journal",{action:"save",post:{title:"沒有內文",category:"生活拾光",excerpt:"摘要"}},session)).status,400);
+  await db.prepare("UPDATE posts SET body=? WHERE id=?").bind("舊語錄內文",savedQuote.id).run();
+  assert.equal((await post("/api/journal",{action:"save",post:{...quote,id:savedQuote.id,excerpt:"新版摘要",status:"published"}},session)).status,200);
+  savedQuote=(await (await get("/api/journal")).json()).posts.find(p=>p.id===savedQuote.id);
+  assert.equal(savedQuote.body,"舊語錄內文");
+  assert.equal(savedQuote.excerpt,"新版摘要");
   assert.equal((await post("/api/logout",{},session)).status,200);
   assert.equal((await post("/api/journal",{action:"delete",id},session)).status,401);
   assert.equal((await (await get("/api/session",session)).json()).authenticated,false);
@@ -62,4 +79,5 @@ test("Public access, password-protected admin, draft isolation, publication, mod
   assert.equal((await post("/api/login",{password:TEST_PASSWORD})).status,429);
  }finally{await mf.dispose()}
 });
+
 
