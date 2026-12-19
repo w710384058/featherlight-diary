@@ -3,6 +3,13 @@ export const MAX_BODY_STORAGE = 100000;
 export const FONT_SIZES = [12,14,16,18,20,22,24,28,32,36,42,48];
 const emptyParagraph = () => ({type:"paragraph"});
 
+function safeColor(color) {
+ if (typeof color!=="string") return null;
+ if (/^#[\da-f]{6}$/i.test(color)) return color.toLowerCase();
+ const rgb=color.match(/^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/i);
+ return rgb && rgb.slice(1).every(x=>Number(x)<=255)
+  ?"#"+rgb.slice(1).map(x=>Number(x).toString(16).padStart(2,"0")).join(""):null;
+}
 function safeMarks(marks) {
  const result=[];
  for (const mark of Array.isArray(marks)?marks:[]) {
@@ -13,12 +20,9 @@ function safeMarks(marks) {
    const attrs={};
    const size=typeof mark.attrs?.fontSize==="string"&&mark.attrs.fontSize.match(/^(\d+)px$/);
    if (size && FONT_SIZES.includes(Number(size[1]))) attrs.fontSize=size[1]+"px";
-   const color=mark.attrs?.color;
-   if (typeof color==="string" && /^#[\da-f]{6}$/i.test(color)) attrs.color=color.toLowerCase();
-   if (typeof color==="string") {
-    const rgb=color.match(/^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/i);
-    if (rgb && rgb.slice(1).every(x=>Number(x)<=255)) attrs.color="#"+rgb.slice(1).map(x=>Number(x).toString(16).padStart(2,"0")).join("");
-   }
+   const color=safeColor(mark.attrs?.color),backgroundColor=safeColor(mark.attrs?.backgroundColor);
+   if (color) attrs.color=color;
+   if (backgroundColor) attrs.backgroundColor=backgroundColor;
    if (Object.keys(attrs).length && !result.some(m=>m.type==="textStyle")) result.push({type:"textStyle",attrs});
   }
  }

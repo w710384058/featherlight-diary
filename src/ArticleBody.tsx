@@ -16,6 +16,7 @@ function renderNode(node:JSONContent,key:number):ReactNode {
     if(mark.type==="textStyle"){
      if(mark.attrs?.fontSize)style.fontSize=mark.attrs.fontSize;
      if(mark.attrs?.color)style.color=mark.attrs.color;
+     if(mark.attrs?.backgroundColor)style.backgroundColor=mark.attrs.backgroundColor;
     }
    }
    return <span key={key} style={style}>{result}</span>;
