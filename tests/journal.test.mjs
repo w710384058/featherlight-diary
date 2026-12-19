@@ -2,6 +2,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {Miniflare} from "miniflare";
+import {encodeRichBody,decodeRichBody,plainBody} from "../src/richDocument.mjs";
 test("Public access, password-protected admin, draft isolation, publication, moderation and logout",async()=>{
  const TEST_PASSWORD="local-fixture-only-test-password";
  const mf=new Miniflare({modules:true,scriptPath:"worker/index.mjs",compatibilityDate:"2026-05-15",d1Databases:["DB"],bindings:{ADMIN_PASSWORD:TEST_PASSWORD}});
@@ -38,6 +39,12 @@ test("Public access, password-protected admin, draft isolation, publication, mod
   assert.equal((await post("/api/journal",{action:"like",id})).status,404);
   assert.equal((await post("/api/journal",{action:"save",post:{...draft,id,status:"published"}},session)).status,200);
   assert.equal((await (await get("/api/journal")).json()).posts.length,1);
+  const formatted=encodeRichBody({type:"doc",content:[{type:"paragraph",content:[{type:"text",text:"格式測試",marks:[{type:"bold"},{type:"textStyle",attrs:{fontSize:"28px",color:"#96566d"}}]}]}]});
+  assert.equal((await post("/api/journal",{action:"save",post:{...draft,id,body:formatted,status:"published"}},session)).status,200);
+  const publishedPost=(await (await get("/api/journal")).json()).posts[0];
+  assert.equal(publishedPost.body,formatted);
+  assert.equal(plainBody(publishedPost.body),"格式測試");
+  assert.equal(decodeRichBody(publishedPost.body).content[0].content[0].marks[1].attrs.fontSize,"28px");
   assert.equal((await post("/api/journal",{action:"like",id})).status,200);
   assert.equal((await post("/api/journal",{action:"like",id})).status,200);
   assert.equal((await (await get("/api/journal")).json()).posts[0].likes,1);
@@ -54,3 +61,4 @@ test("Public access, password-protected admin, draft isolation, publication, mod
   assert.equal((await post("/api/login",{password:TEST_PASSWORD})).status,429);
  }finally{await mf.dispose()}
 });
+
