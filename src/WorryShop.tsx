@@ -10,7 +10,7 @@ function WorryCard({item,admin,busy,onAction}:{item:Worry;admin:boolean;busy:boo
  return <article className="worry-card">
   <div className="worry-card-header"><strong><MessageCircleHeart size={18}/> 匿名旅人</strong><span className="meta">{item.date}{admin?(item.status==="pending"?" · 待回覆／未公開":" · 已公開"):""}</span></div>
   <p className="worry-message">{item.body}</p>
-  {item.reply&&<div className="worry-reply"><strong><Feather size={17}/> 店主的回信</strong><p>{item.reply}</p><small className="meta">{item.reply_date}{admin&&item.status==="pending"?" · 目前未公開":""}</small></div>}
+  {item.reply&&<div className="worry-reply"><strong><Feather size={17}/> 版主的回信</strong><p>{item.reply}</p><small className="meta">{item.reply_date}{admin&&item.status==="pending"?" · 目前未公開":""}</small></div>}
   {admin&&<form className="worry-editor" onSubmit={async(e:FormEvent)=>{e.preventDefault();if(!reply.trim())return;if(confirm("確定將匿名留言與這封回信公開給所有訪客？"))await onAction({action:"reply",id:item.id,reply},"留言與回信已公開")}}>
    <label>你的回信<textarea value={reply} onChange={e=>setReply(e.target.value)} rows={4} maxLength={4000} required placeholder="寫一封溫柔的回信…"/></label>
    <div className="worry-actions"><button type="submit" className="primary" disabled={busy||!reply.trim()}><Check size={17}/> {item.status==="approved"?"更新公開回信":"回覆並公開"}</button>
@@ -54,15 +54,15 @@ export default function WorryShop({admin,onSessionExpired,onBack}:{admin:boolean
   {error&&<p className="warning worry-alert" role="alert">{error} <button className="text-button" onClick={refresh} disabled={loading}>重新整理</button></p>}
   {notice&&<p className="worry-reply worry-alert" role="status">{notice}</p>}
   {manager?<div className="worry-admin-head"><div><h2>匿名信箱</h2><p>{messages.filter(m=>m.status==="pending").length} 封未公開的來信</p></div><button className="outline" onClick={onBack}><ChevronLeft size={16}/> 返回寫作小屋</button></div>:
-  <form className="panel worry-panel" onSubmit={async(e:FormEvent)=>{e.preventDefault();if(!consent||!body.trim())return;if(await action({action:"submit",body,consent},"你的匿名來信已送出。店主回覆並核准後，會在這裡公開。")){setBody("");setConsent(false)}}}>
+  <form className="panel worry-panel" onSubmit={async(e:FormEvent)=>{e.preventDefault();if(!consent||!body.trim())return;if(await action({action:"submit",body,consent},"你的匿名來信已送出。版主回覆並核准後，會在這裡公開。")){setBody("");setConsent(false)}}}>
    <h2>寫一封匿名信</h2>
    <label>想說的心事<textarea value={body} onChange={e=>setBody(e.target.value)} placeholder="最近，有什麼想說的話呢？" rows={6} maxLength={2000} required/></label>
-   <p className="meta">不需要姓名、帳號或電子郵件。請勿填寫可辨識自己或他人的個人資料。經店主審核及回覆後，來信與回信將公開給所有訪客閱讀。</p>
-   <label className="consent-line"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} required/><span>我了解來信及店主的回信可能公開，並同意匿名投稿。</span></label>
+   <p className="meta">不需要姓名、帳號或電子郵件。請勿填寫可辨識自己或他人的個人資料。經版主審核及回覆後，來信與回信將公開給所有訪客閱讀。</p>
+   <label className="consent-line"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} required/><span>我了解來信及版主的回信可能公開，並同意匿名投稿。</span></label>
    <div className="worry-footer"><span className="meta">{body.length} / 2000 字</span><button className="primary" disabled={busy||loading||!configured||!consent||!body.trim()}>{busy?"送出中…":"寄出匿名信"} <Heart size={17}/></button></div>
    {!configured&&!loading&&!error&&<p className="warning">匿名投稿功能目前尚未啟用。</p>}
   </form>}
-  <section className="worry-list"><div className="heading-row"><h2>{manager?"來信與回信管理":"店主的回信"}</h2><button className="text-button" onClick={refresh} disabled={loading||busy}><RefreshCw size={16}/> 重新整理</button></div>
+  <section className="worry-list"><div className="heading-row"><h2>{manager?"來信與回信管理":"版主的回信"}</h2><button className="text-button" onClick={refresh} disabled={loading||busy}><RefreshCw size={16}/> 重新整理</button></div>
    {loading?<p className="worry-empty">正在載入…</p>:messages.length?messages.map(item=><WorryCard key={item.id} item={item} admin={manager} busy={busy} onAction={action}/>):!error&&<p className="worry-empty">{manager?"目前還沒有匿名來信。":"目前還沒有公開的回信。"}</p>}
   </section>
  </main>
