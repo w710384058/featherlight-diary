@@ -1,7 +1,7 @@
 const enc = new TextEncoder();
 const COOKIE = "__Host-feather_session";
 const SESSION_SECONDS = 60 * 60 * 8;
-const categories = new Set(["閱讀筆記","心靈成長","溫柔語錄"]);
+const categories = new Set(["閱讀筆記","生活拾光","溫柔語錄"]);
 const headers = {
   "Cache-Control":"no-store",
   "X-Content-Type-Options":"nosniff",
@@ -35,6 +35,50 @@ const cookie=(token,maxAge)=>COOKIE+"="+token+"; Path=/; Max-Age="+maxAge+"; Sec
 const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const clean=(v,n)=>typeof v==="string"?v.trim().slice(0,n):"";
 const notAuth=()=>json({error:"請先登入管理後台"},401);
+async function worriesApi(req,env){
+ const admin=!!(await currentSession(req,env));
+ if(req.method!=="GET"&&req.method!=="POST")return json({error:"不支援的方法"},405);
+ // Idempotent bootstrap: existing deployments work even before migration 0002 is applied.
+ await env.DB.prepare(`CREATE TABLE IF NOT EXISTS worries (
+ id TEXT PRIMARY KEY,
+ body TEXT NOT NULL,
+ date TEXT NOT NULL,
+ status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved')),
+ reply TEXT NOT NULL DEFAULT '',
+ reply_date TEXT NOT NULL DEFAULT ''
+)`).run();
+ if(req.method==="GET"){
+  const messages=await env.DB.prepare(admin
+   ?"SELECT id,body,date,status,reply,reply_date FROM worries ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END,date DESC,id DESC"
+   :"SELECT id,body,date,status,reply,reply_date FROM worries WHERE status='approved' AND reply<>'' ORDER BY reply_date DESC,id DESC").all();
+  return json({messages:messages.results,authenticated:admin,configured:configured(env)});
+ }
+ const raw=await req.text();if(raw.length>20000)return json({error:"資料太大"},413);
+ let data;try{data=JSON.parse(raw)}catch{return json({error:"格式錯誤"},400)}
+ if(!data||typeof data!=="object")return json({error:"格式錯誤"},400);
+ if(data.action==="submit"){
+  if(!configured(env))return json({error:"匿名投稿功能尚未啟用"},503);
+  if(data.consent!==true)return json({error:"請確認同意匿名公開投稿"},400);
+  if(typeof data.body!=="string"||!data.body.trim()||data.body.length>2000)return json({error:"請填寫 2000 字以內的留言"},400);
+  const visitor=await keyed(env,"worry:"+(req.headers.get("CF-Connecting-IP")||"local"));
+  if(!await limit(env.DB,"worry:"+visitor,4,3600000)||!await limit(env.DB,"worry-global",100,3600000))return json({error:"留言太頻繁，請稍候再試"},429);
+  await env.DB.prepare("INSERT INTO worries(id,body,date) VALUES(?,?,?)").bind(crypto.randomUUID(),data.body.trim(),today()).run();
+  return json({ok:true});
+ }
+ if(!["reply","hide","delete"].includes(data.action))return json({error:"無效操作"},400);
+ if(!admin)return notAuth();
+ if(typeof data.id!=="string"||data.id.length>100||!data.id)return json({error:"無效留言"},400);
+ let result;
+ if(data.action==="reply"){
+  if(typeof data.reply!=="string"||!data.reply.trim()||data.reply.length>4000)return json({error:"請填寫 4000 字以內的回信"},400);
+  result=await env.DB.prepare("UPDATE worries SET reply=?,reply_date=?,status='approved' WHERE id=?").bind(data.reply.trim(),today(),data.id).run();
+ }else if(data.action==="hide"){
+  result=await env.DB.prepare("UPDATE worries SET status='pending' WHERE id=?").bind(data.id).run();
+ }else{
+  result=await env.DB.prepare("DELETE FROM worries WHERE id=?").bind(data.id).run();
+ }
+ return result.meta.changes?json({ok:true}):json({error:"找不到這則留言"},404);
+}
 async function api(req,env,url){
  if(!env.DB)return json({error:"資料庫尚未設定"},503);
  if(req.method==="POST"){
@@ -61,13 +105,14 @@ async function api(req,env,url){
   const token=await currentSession(req,env);if(token)await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(token).run();
   return json({ok:true},200,{"Set-Cookie":cookie("",0)});
  }
+ if(url.pathname==="/api/worries")return worriesApi(req,env);
  if(url.pathname!=="/api/journal")return json({error:"找不到路徑"},404);
  const admin=!!(await currentSession(req,env));
  if(req.method==="GET"){
   const posts=await env.DB.prepare(admin?"SELECT * FROM posts ORDER BY date DESC,id DESC":"SELECT * FROM posts WHERE status='published' ORDER BY date DESC,id DESC").all();
   const notes=await env.DB.prepare(admin?"SELECT * FROM notes ORDER BY date DESC,id DESC":"SELECT * FROM notes WHERE status='approved' ORDER BY date DESC,id DESC").all();
   // Keep legacy articles accessible without changing stored data.
-  const normalizedPosts=posts.results.map(p=>p.category==="人生感悟"||p.category==="生活拾光"?{...p,category:"心靈成長"}:p);
+  const normalizedPosts=posts.results.map(p=>p.category==="人生感悟"||p.category==="心靈成長"?{...p,category:"生活拾光"}:p);
   return json({posts:normalizedPosts,notes:notes.results,authenticated:admin,configured:configured(env)});
  }
  if(req.method!=="POST")return json({error:"不支援的方法"},405);

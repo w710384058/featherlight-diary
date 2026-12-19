@@ -27,11 +27,11 @@ test("Public access, password-protected admin, draft isolation, publication, mod
   const admin=await (await get("/api/journal",session)).json();
   assert.equal(admin.posts.length,1);assert.equal(admin.posts[0].body,draft.body);
   const id=admin.posts[0].id;
-  for(const category of ["人生感悟","生活拾光"]){
+  for(const category of ["人生感悟","心靈成長"]){
    assert.equal((await post("/api/journal",{action:"save",post:{...draft,category}},session)).status,400);
    await db.prepare("UPDATE posts SET category=? WHERE id=?").bind(category,id).run();
    const legacy=(await (await get("/api/journal",session)).json()).posts[0];
-   assert.equal(legacy.category,"心靈成長");
+   assert.equal(legacy.category,"生活拾光");
    assert.equal(legacy.body,draft.body);
    assert.equal((await db.prepare("SELECT category FROM posts WHERE id=?").bind(id).first()).category,category);
   }
